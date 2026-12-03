@@ -312,6 +312,11 @@
         "category": "Seamless Markdown"
       },
       {
+        "command": "seamlessMarkdown.copyImage",
+        "title": "Copy Image",
+        "category": "Seamless Markdown"
+      },
+      {
         "command": "seamlessMarkdown.revealLine",
         "title": "Go to Line",
         "category": "Seamless Markdown"
@@ -591,12 +596,23 @@
           "when": "resourceLangId == markdown || activeCustomEditorId == 'seamlessMarkdown.editor'"
         },
         {
+          "command": "seamlessMarkdown.copyImage",
+          "when": "false"
+        },
+        {
           "command": "seamlessMarkdown.revealLine",
           "when": "false"
         },
         {
           "command": "seamlessMarkdown.openBacklink",
           "when": "false"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "seamlessMarkdown.copyImage",
+          "when": "webviewId == 'seamlessMarkdown.editor' && webviewSection == 'image'",
+          "group": "navigation@1"
         }
       ],
       "editor/title": [

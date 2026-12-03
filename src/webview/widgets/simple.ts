@@ -4,6 +4,7 @@ import { type EditorView, WidgetType } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import { type AlertKind, alertIconSvg, alertTitle } from '../../shared/alerts';
 import { MIN_IMAGE_WIDTH, resizeImage } from '../commands/image';
+import { markForImageMenu } from '../imageMenu';
 
 function cssWidth(width: string): string {
   return /^\d+$/.test(width) ? `${width}px` : width;
@@ -113,6 +114,7 @@ export class ImageWidget extends WidgetType {
     else img.style.removeProperty('width');
     if (!missing && img.getAttribute('src') !== this.url) img.src = this.url;
     if (missing) img.removeAttribute('src');
+    markForImageMenu(wrap, missing ? '' : this.src, this.alt);
   }
 
   /** Clicks go to the editor, which puts the cursor next to the image. */

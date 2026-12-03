@@ -52,10 +52,17 @@ async function realPath(file: string): Promise<string> {
  * that is too large — keeps its path and is reported.
  */
 async function embedImages(document: vscode.TextDocument, text: string): Promise<{ images: Map<string, string>; missing: string[] }> {
+  return readImages(document, renderer().localImageSources(text));
+}
+
+/**
+ * Reads local image `sources` of a document as data URIs, under the same rules as
+ * `embedImages`. `maxTotal` caps all of them together.
+ */
+export async function readImages(document: vscode.TextDocument, sources: readonly string[], maxTotal = MAX_TOTAL_IMAGE_BYTES): Promise<{ images: Map<string, string>; missing: string[] }> {
   const images = new Map<string, string>();
   const missing: string[] = [];
-  const sources = renderer().localImageSources(text);
-  if (document.uri.scheme === 'untitled') return { images, missing: sources.sort() };
+  if (document.uri.scheme === 'untitled') return { images, missing: [...sources].sort() };
 
   const sameFileSystem = (uri: vscode.Uri) => uri.scheme === document.uri.scheme && uri.authority === document.uri.authority;
   const project = vscode.workspace.getWorkspaceFolder(document.uri)?.uri;
@@ -80,9 +87,9 @@ async function embedImages(document: vscode.TextDocument, text: string): Promise
         const real = await realPath(uri.fsPath);
         if (!realRoots.some((root) => real === root || real.startsWith(root + path.sep))) throw new Error('outside the document folder and the project');
       }
-      if (stat.size > MAX_IMAGE_BYTES || total + stat.size > MAX_TOTAL_IMAGE_BYTES) throw new Error('too large');
+      if (stat.size > MAX_IMAGE_BYTES || total + stat.size > maxTotal) throw new Error('too large');
       const bytes = await vscode.workspace.fs.readFile(uri);
-      if (bytes.length > MAX_IMAGE_BYTES || total + bytes.length > MAX_TOTAL_IMAGE_BYTES) throw new Error('too large');
+      if (bytes.length > MAX_IMAGE_BYTES || total + bytes.length > maxTotal) throw new Error('too large');
       if (!looksLikeImage(bytes, target.mime)) throw new Error('not an image');
       total += bytes.length;
       images.set(src, `data:${target.mime};base64,${Buffer.from(bytes).toString('base64')}`);

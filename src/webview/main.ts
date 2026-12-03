@@ -54,7 +54,7 @@ import { SyncClient } from './syncClient';
 import { tableFromTSV } from './table/model';
 import { completions, insideCode } from './ui/completions';
 import { findWidget } from './ui/findWidget';
-import { copyRich, readClipboard } from './richCopy';
+import { copyImage, copyRich, pasteableImages, readClipboard, toPng } from './richCopy';
 import { createOutlinePanel, OUTLINE_OVERLAY_WIDTH, type OutlinePanel } from './ui/outlinePanel';
 import { createToolbar, type Toolbar } from './ui/toolbar';
 import { activeTableCell, focusTableAt, wrapInActiveCell } from './widgets/table';
@@ -704,6 +704,22 @@ host.onMessage((message) => {
         // The copy may have borrowed the focus; typing goes on where it was.
         view?.focus();
       });
+      break;
+    case 'copyImage':
+      void copyImage(message.src, message.alt, () => view?.focus()).then((result) => {
+        host.post({ type: 'copied', reqId: message.reqId, result });
+        view?.focus();
+      });
+      break;
+    case 'debugImagePng':
+      if (testSession)
+        void toPng(message.src).then(
+          (png) => host.post({ type: 'imagePng', reqId: message.reqId, width: png.width, height: png.height, bytes: png.blob.size }),
+          (err) => host.post({ type: 'imagePng', reqId: message.reqId, width: 0, height: 0, bytes: 0, error: String(err) }),
+        );
+      break;
+    case 'debugPasteableHtml':
+      if (testSession) void pasteableImages(message.html).then((html) => host.post({ type: 'pasteableHtml', reqId: message.reqId, html }));
       break;
     case 'debugClipboard':
       if (testSession) void readClipboard().then((state) => host.post({ type: 'clipboardState', reqId: message.reqId, ...state }));

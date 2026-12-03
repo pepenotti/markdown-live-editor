@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Copy Image** on the right-click menu of a picture in the editor: copies it as an image, ready to paste into a mail, a document, a chat or an image editor.
+- **Copy as Formatted Text** now carries the document's local images. Word, Google Docs and desktop mail apps keep them; web mail may drop them. Drawings and pictures in formats other apps may not read (SVG, WebP, AVIF) go as PNG. Email Document still leaves local images out.
+
 ## 0.6.3
 
 - **Copy as Formatted Text** in the Export menu: the same copy as Email Document, without opening the mail app, for pasting into a mail, a document or a chat.

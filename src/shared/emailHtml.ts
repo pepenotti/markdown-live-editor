@@ -2,7 +2,8 @@
 // scripts, and keep little more than elements with a `style` attribute, so every element
 // carries its own look here. What a mail cannot show is replaced by something it can:
 //
-// - a local image becomes its alt text (the file is not in the mail);
+// - a local image becomes its alt text (the file is not in the mail), unless it was read into
+//   the HTML as a data URI, as Copy as Formatted Text does;
 // - a Mermaid diagram becomes a short note (its source would mean nothing to the reader);
 // - math becomes its TeX source in a monospace font (MathML is stripped by web mail);
 // - a link that only works next to the file (another note, a heading) becomes plain text;
@@ -18,7 +19,12 @@ import { escapeHtml } from './highlight';
 export interface EmailState {
   images: number;
   diagrams: number;
+  /** Local images read into data URIs, by their source: these are kept in the HTML. */
+  embedded?: ReadonlyMap<string, string>;
 }
+
+/** An embedded picture never spills over the width of a mail or a page. */
+const IMAGE_STYLE = 'max-width:100%;height:auto';
 
 const MONO = `font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace`;
 const BORDER = '#d1d9e0';
@@ -78,6 +84,8 @@ function cleanHtml(html: string, state: EmailState): string {
     .replace(IMG_TAG, (tag) => {
       const src = attribute(tag, 'src') ?? '';
       if (!isLocalSource(src)) return tag;
+      const data = state.embedded?.get(src);
+      if (data) return `<img src="${data}" alt="${(attribute(tag, 'alt') ?? '').replace(/"/g, '&quot;')}" style="${IMAGE_STYLE}">`;
       state.images++;
       // The attribute is HTML already; only what could open a tag is escaped.
       return imageNote((attribute(tag, 'alt') ?? '').replace(/</g, '&lt;').replace(/>/g, '&gt;'), true);
@@ -118,7 +126,14 @@ export function emailPlugin(md: MarkdownIt, stateOf: (env: unknown) => EmailStat
           if (links.pop()) token.tag = 'span';
           continue;
         } else if (token.type === 'image') {
-          if (isLocalSource(String(token.attrGet('src') ?? ''))) {
+          const src = String(token.attrGet('src') ?? '');
+          const data = email.embedded?.get(src);
+          if (data) {
+            token.attrSet('src', data);
+            token.attrSet('style', IMAGE_STYLE);
+            continue;
+          }
+          if (isLocalSource(src)) {
             email.images++;
             const note = new state.Token('html_inline', '', 0);
             // Already mail-ready: must not be cleaned again as if it came from the document.
