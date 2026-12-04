@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0
+
+The first stable release. Nothing changes from 0.6.5: the version says the editor is ready for everyday use. Writing in three modes, tables, images, math and diagrams, link checking, the outline, and export to HTML, PDF, formatted text and email are all in place, and later 1.x releases will not break how documents or settings work.
+
 ## 0.6.5
 
 - Security: updated the bundled Mermaid (12.4.1, with DOMPurify 3.5.1), KaTeX (0.19.1) and CodeMirror to their latest versions, which include fixes for published DOMPurify advisories.
