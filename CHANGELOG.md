@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.5
 
 - Security: updated the bundled Mermaid (12.4.1, with DOMPurify 3.5.1), KaTeX (0.19.1) and CodeMirror to their latest versions, which include fixes for published DOMPurify advisories.
 
