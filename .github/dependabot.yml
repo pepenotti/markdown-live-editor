@@ -1,0 +1,28 @@
+# Weekly version updates, so libraries never drift far behind (security alerts alone only fire
+# once a CVE is published). Grouped into one pull request per ecosystem to keep the noise low.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      bundled:
+        # Shipped inside the extension: these matter most.
+        patterns: ["@codemirror/*", "@lezer/*", "katex", "markdown-it", "mermaid"]
+        update-types: ["minor", "patch"]
+      tooling:
+        patterns: ["*"]
+        exclude-patterns: ["@codemirror/*", "@lezer/*", "katex", "markdown-it", "mermaid", "@types/vscode"]
+        update-types: ["minor", "patch"]
+    ignore:
+      # Raising it would raise the minimum VS Code version the extension installs on.
+      - dependency-name: "@types/vscode"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
