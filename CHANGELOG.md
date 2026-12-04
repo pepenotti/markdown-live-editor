@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Security: updated the bundled Mermaid (12.4.1, with DOMPurify 3.5.1), KaTeX (0.19.1) and CodeMirror to their latest versions, which include fixes for published DOMPurify advisories.
+
 ## 0.6.4
 
 - **Copy Image** on the right-click menu of a picture in the editor: copies it as an image, ready to paste into a mail, a document, a chat or an image editor.
