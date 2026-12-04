@@ -2,6 +2,7 @@
 import type { SyntaxNode } from '@lezer/common';
 import { GFM, parser as baseParser } from '@lezer/markdown';
 import type { RenderConfig } from './config';
+import { markForImageMenu } from './imageMenu';
 import { math, texOf } from './markdown';
 import { escapeCell } from './table/model';
 import { renderMath } from './widgets/rendered';
@@ -87,6 +88,7 @@ function render(node: SyntaxNode, src: string, cfg: RenderConfig): Node[] {
       img.alt = src.slice(marks[0].to, marks[1].from);
       img.draggable = false;
       img.src = cfg.resolveUrl(stripUrl(src.slice(url.from, url.to)));
+      markForImageMenu(img, stripUrl(src.slice(url.from, url.to)), img.alt);
       return [img];
     }
     case 'Autolink':

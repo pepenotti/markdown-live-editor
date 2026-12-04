@@ -127,8 +127,14 @@ export type HostMessage =
   | { type: 'selectionRequest'; reqId: number }
   /** Asks the editor to put this on the clipboard as formatted text (`text/html`) with a plain-text flavour beside it. Answered with `copied`. */
   | { type: 'copyRich'; reqId: number; html: string; text: string }
+  /** Asks the editor to put this picture (a data URI) on the clipboard as an image. Answered with `copied`. */
+  | { type: 'copyImage'; reqId: number; src: string; alt: string }
   /** For the integration tests: asks what is on the clipboard. Ignored unless the session was started with `test`. */
   | { type: 'debugClipboard'; reqId: number }
+  /** For the integration tests: turns a picture into the PNG that Copy Image would copy. Answered with `imagePng`. Ignored unless started with `test`. */
+  | { type: 'debugImagePng'; reqId: number; src: string }
+  /** For the integration tests: what `copyRich` would put on the clipboard as HTML. Answered with `pasteableHtml`. Ignored unless started with `test`. */
+  | { type: 'debugPasteableHtml'; reqId: number; html: string }
   | { type: 'response'; reqId: number; ok: boolean; data?: unknown; error?: string };
 
 export type RequestKind = 'saveImage' | 'listFiles' | 'pickImage' | 'resolveUris' | 'checkLinks' | 'listNotes' | 'noteHeadings';
@@ -185,6 +191,8 @@ export type WebviewMessage =
   | { type: 'selectionState'; reqId: number; text: string }
   | { type: 'copied'; reqId: number; result: RichCopyResult }
   | { type: 'clipboardState'; reqId: number; types: string[]; html: string; text: string; error?: string }
+  | { type: 'imagePng'; reqId: number; width: number; height: number; bytes: number; error?: string }
+  | { type: 'pasteableHtml'; reqId: number; html: string }
   | {
       type: 'debugState';
       reqId: number;

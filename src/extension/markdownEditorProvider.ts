@@ -217,6 +217,8 @@ export class Session implements SyncTarget {
       case 'selectionState':
       case 'copied':
       case 'clipboardState':
+      case 'imagePng':
+      case 'pasteableHtml':
         this.waiters.get(message.reqId)?.(message);
         this.waiters.delete(message.reqId);
         break;
@@ -343,6 +345,15 @@ export class Session implements SyncTarget {
    * visible and focused for it, so it is brought to the front first.
    */
   async copyRich(html: string, text: string): Promise<RichCopyResult> {
+    return this.copyToClipboard((reqId) => ({ type: 'copyRich', reqId, html, text }));
+  }
+
+  /** Has the editor put a picture, given as a data URI, on the clipboard as an image. */
+  async copyImage(src: string, alt: string): Promise<RichCopyResult> {
+    return this.copyToClipboard((reqId) => ({ type: 'copyImage', reqId, src, alt }));
+  }
+
+  private async copyToClipboard(message: (reqId: number) => HostMessage): Promise<RichCopyResult> {
     if (!this.ready) return { ok: false, error: 'the editor is still loading' };
     let result: RichCopyResult = { ok: false, error: 'the editor did not answer' };
     for (let round = 0; round < 2 && !result.ok; round++) {
@@ -351,10 +362,20 @@ export class Session implements SyncTarget {
       // but the page inside it does not have the focus yet, and may not use the clipboard.
       this.panel.reveal(undefined, false);
       await new Promise((resolve) => setTimeout(resolve, round ? 400 : 150));
-      const reply = await this.ask<{ result: RichCopyResult }>((reqId) => ({ type: 'copyRich', reqId, html, text }), 4000);
+      const reply = await this.ask<{ result: RichCopyResult }>(message, 4000);
       if (reply) result = reply.result;
     }
     return result;
+  }
+
+  /** The PNG that Copy Image would make of a picture (for the tests). */
+  debugImagePng(src: string): Promise<Extract<WebviewMessage, { type: 'imagePng' }> | undefined> {
+    return this.ask((reqId) => ({ type: 'debugImagePng', reqId, src }), 8000);
+  }
+
+  /** The HTML that a formatted copy would put on the clipboard (for the tests). */
+  debugPasteableHtml(html: string): Promise<Extract<WebviewMessage, { type: 'pasteableHtml' }> | undefined> {
+    return this.ask((reqId) => ({ type: 'debugPasteableHtml', reqId, html }), 8000);
   }
 
   /** What the editor reads from the clipboard (for the tests). */

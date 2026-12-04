@@ -1033,7 +1033,9 @@ suite('Seamless Markdown', () => {
     assert.strictEqual(lf(await vscode.env.clipboard.readText()), lf(document.getText()));
     if (how === 'formatted') {
       assert.deepStrictEqual(told('error'), []);
-      assert.deepStrictEqual(told('info'), ['Copied the document as formatted text. Left out, because pasted text cannot carry them: 4 local images.']);
+      // The images that exist are carried; the one that does not is listed.
+      assert.strictEqual(told('info').length, 1);
+      assert.match(told('info')[0], /^Copied the document as formatted text\. Left out: \d+ local images? \(only image files inside the folder/);
       const clipboard = await richClipboard(uri);
       if (clipboard) {
         assert.ok(clipboard.types.includes('text/html'), `flavours: ${clipboard.types}`);
@@ -1065,6 +1067,56 @@ suite('Seamless Markdown', () => {
     assert.strictEqual(shown.length, 1);
     assert.strictEqual(shown[0].text, 'Copied the document as Markdown text, without formatting: formatted text can only be copied from the Seamless Markdown editor.');
     assert.deepStrictEqual(shown[0].actions, ['Open in Seamless Markdown']);
+  });
+
+  /* ---------- Copy Image ---------- */
+
+  test('reads a picture for Copy Image only where the editor may show one', async () => {
+    const { uri } = await open('features.md');
+    const png = await api.imageDataUri(uri, 'assets/photo.png');
+    assert.match(png, /^data:image\/png;base64,iVBORw0KGgo/);
+    assert.match(await api.imageDataUri(uri, 'assets/diagram.svg'), /^data:image\/svg\+xml;base64,/);
+    assert.strictEqual(await api.imageDataUri(uri, 'data:image/gif;base64,R0lGODlh'), 'data:image/gif;base64,R0lGODlh');
+    for (const [src, why] of [
+      ['assets/nope.png', /only image files up to 10 MB inside the folder of the document or the project/],
+      ['../../../../etc/hosts', /only image files/],
+      ['javascript:alert(1)', /this kind of link cannot be copied/],
+      ['file:///etc/hosts', /this kind of link cannot be copied/],
+    ]) {
+      await assert.rejects(api.imageDataUri(uri, src), why, src);
+    }
+  });
+
+  test('turns any picture into a PNG for the clipboard, drawings at twice their size', async () => {
+    const { uri } = await open('features.md');
+    const photo = await api.imagePng(uri, await api.imageDataUri(uri, 'assets/photo.png'));
+    assert.ok(!photo.error && photo.width > 0 && photo.height > 0 && photo.bytes > 0, JSON.stringify(photo));
+    const svg = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="red"/></svg>').toString('base64');
+    const drawing = await api.imagePng(uri, svg);
+    assert.deepStrictEqual([drawing.width, drawing.height, drawing.error], [80, 40, undefined]);
+    assert.match((await api.imagePng(uri, 'data:image/png;base64,bm90IGFuIGltYWdl')).error, /could not be read/);
+    // A formatted copy changes embedded drawings into PNGs and leaves PNG, JPEG and GIF as they are.
+    const gif = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+    const { html } = await api.pasteableHtml(uri, `<p><img src="${svg}" alt="d"> <img src="${gif}"> <img src="https://example.com/x.svg"></p>`);
+    assert.match(html, /^<p><img src="data:image\/png;base64,[^"]+" alt="d"> <img src="data:image\/gif;base64,R0lGODlhAQABAAAAACw="> <img src="https:\/\/example\.com\/x\.svg"><\/p>$/);
+  });
+
+  test('Copy Image from the right-click menu copies the picture, or says why not', async () => {
+    const { uri } = await open('features.md');
+    api.resetUi();
+    const ok = await vscode.commands.executeCommand('seamlessMarkdown.copyImage', { webviewSection: 'image', imageSrc: 'assets/photo.png', imageAlt: 'a photo' });
+    if (ok) {
+      assert.deepStrictEqual(told('error'), []);
+      const clipboard = await richClipboard(uri);
+      if (clipboard) assert.ok(clipboard.types.includes('image/png'), `flavours: ${clipboard.types}`);
+    } else {
+      assert.strictEqual(windowFocused(), false, `the image copy failed in a focused window: ${JSON.stringify(api.shown())}`);
+      console.log('      NOTE: this VS Code window does not have the focus, so the message for a refused copy was checked instead');
+      assert.deepStrictEqual(told('error'), ['The image could not be copied: the editor does not have the keyboard focus.']);
+    }
+    api.resetUi();
+    assert.strictEqual(await vscode.commands.executeCommand('seamlessMarkdown.copyImage', { webviewSection: 'image', imageSrc: 'assets/nope.png' }), false);
+    assert.match(told('error')[0], /^The image could not be copied: only image files/);
   });
 
   test('builds the outline from the headings', async () => {

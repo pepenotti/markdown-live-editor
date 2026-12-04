@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { type CommandId, type HostMessage, type Mode, MODE_LABELS, MODES, VIEW_TYPE, type WebviewMessage } from '../shared/protocol';
 import { buildOutline, extractHeadings } from '../shared/textUtil';
+import { type ImageMenuContext, imageDataUri } from './copyImage';
 import { copyFormatted, emailDocument } from './email';
 import { detectBrowser, type ExportContext, exportHtml, exportPdf, lastExport, removeTempFiles, wikiHrefs } from './export';
 import { isNotePath } from '../shared/wikiLinks';
@@ -257,6 +258,23 @@ export function activate(context: vscode.ExtensionContext): unknown {
   register('emailDocument', (resource?: unknown) => runEmail(resource));
   register('copyFormatted', (resource?: unknown) => runCopyFormatted(resource));
 
+  // Copy Image, from the right-click menu on a picture in the editor. See src/extension/copyImage.ts.
+  register('copyImage', async (context?: ImageMenuContext) => {
+    const session = provider.active;
+    const src = typeof context?.imageSrc === 'string' ? context.imageSrc : '';
+    if (!session || !src) return false;
+    const alt = typeof context?.imageAlt === 'string' ? context.imageAlt : '';
+    try {
+      const result = await session.copyImage(await imageDataUri(session.document, src), alt);
+      if (result.ok) vscode.window.setStatusBarMessage('Copied the image', 3000);
+      else void ui.error(`The image could not be copied: ${result.error}.`);
+      return result.ok;
+    } catch (err) {
+      void ui.error(`The image could not be copied: ${err instanceof Error ? err.message : String(err)}.`);
+      return false;
+    }
+  });
+
   // The Export menu in the toolbar of an editor.
   provider.exportHandler = (session, action) => {
     if (action === 'html') void runExportHtml(session.document.uri);
@@ -353,6 +371,9 @@ export function activate(context: vscode.ExtensionContext): unknown {
     command: async (uri: vscode.Uri, id: CommandId, arg?: unknown) => (await only(uri)).send(id, arg),
     flush: async (uri: vscode.Uri) => (await only(uri)).flush(),
     state: async (uri: vscode.Uri) => (await only(uri)).debugState(),
+    imagePng: async (uri: vscode.Uri, src: string) => (await only(uri)).debugImagePng(src),
+    pasteableHtml: async (uri: vscode.Uri, html: string) => (await only(uri)).debugPasteableHtml(html),
+    imageDataUri: async (uri: vscode.Uri, src: string) => imageDataUri((await only(uri)).document, src),
     states: async (uri: vscode.Uri) => Promise.all(provider.sessionsFor(uri).map((s) => s.debugState())),
     mode: async (uri: vscode.Uri): Promise<Mode> => (await only(uri)).mode,
     /** Whether the outline panel is remembered as open; `set` changes that first (undefined forgets it). */

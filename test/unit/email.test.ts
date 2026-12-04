@@ -167,6 +167,24 @@ describe('HTML for pasting into a mail', () => {
     expect(out.html).not.toContain('data:');
   });
 
+  it('keeps the local images it was given as data URIs, for Copy as Formatted Text', () => {
+    const png = 'data:image/png;base64,iVBORw0KGgo=';
+    const svg = 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=';
+    const images = new Map([
+      ['assets/photo.png', png],
+      ['assets/diagram.svg', svg],
+    ]);
+    const out = renderEmail('![The pipeline](assets/diagram.svg) ![gone](missing.png)\n\n<img src="assets/photo.png" alt="A &quot;photo&quot;" onerror="x()">\n', { images });
+    expect(out.html).toContain(`<img src="${svg}" alt="The pipeline" style="max-width:100%;height:auto">`);
+    expect(out.html).toContain(`<img src="${png}" alt="A &quot;photo&quot;" style="max-width:100%;height:auto">`);
+    // What could not be read is still a note, and the only one counted.
+    expect(out.html).toContain('<em style="color:#59636e">[Image: gone]</em>');
+    expect(out.omittedImages).toBe(1);
+    expect(out.html).not.toContain('onerror');
+    // Without images, as for Email Document, nothing changes.
+    expect(renderEmail('![The pipeline](assets/diagram.svg)\n').html).not.toContain('data:');
+  });
+
   it('writes math as its TeX source and replaces a diagram by a note', () => {
     const out = renderEmail('Inline $e^{i\\pi}+1=0$ and $$x<y$$, price $5.\n\n$$\n\\frac{a}{b} < c\n$$\n\n```mermaid\nflowchart LR\n  A --> B\n```\n');
     expect(out.html).toContain('>$e^{i\\pi}+1=0$</code>');
@@ -280,5 +298,15 @@ describe('where Copy as Formatted Text is offered', () => {
     }
     expect(entry('editor/title')?.group).toBe('seamlessMarkdown.export@4');
     expect(entry('explorer/context')?.group).toBe('seamlessMarkdown.export@4');
+  });
+});
+
+describe('where Copy Image is offered', () => {
+  const pkg = JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf8'));
+  const menus = pkg.contributes.menus as Record<string, { command: string; when?: string; group?: string }[]>;
+
+  it('on the right-click menu of a picture in the editor, and not in the Command Palette', () => {
+    expect(menus['webview/context']).toEqual([{ command: 'seamlessMarkdown.copyImage', when: "webviewId == 'seamlessMarkdown.editor' && webviewSection == 'image'", group: 'navigation@1' }]);
+    expect(menus.commandPalette.find((item) => item.command === 'seamlessMarkdown.copyImage')?.when).toBe('false');
   });
 });

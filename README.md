@@ -47,6 +47,7 @@ Switch with the buttons at the top right or `Alt+M`. Your place is kept, and eac
 - Paste or drop an image and it is saved next to the document and linked.
 - Drag a corner to resize.
 - In half preview, the picture stays visible while you edit its path.
+- Right-click a picture and choose **Copy Image** to paste it somewhere else as an image.
 
 ![Half preview with the image path revealed under the cursor](images/half-preview.png)
 
@@ -69,7 +70,7 @@ Use the **Export** button in the toolbar, right-click a Markdown file in the Exp
 
 - **Export as HTML** writes one self-contained file: styles, images, math and diagrams are all inside it.
 - **Export as PDF** writes a PDF in one step. It needs Chrome, Edge, Chromium or Brave installed; without one, the command is not offered.
-- **Copy as Formatted Text** copies the selection or the whole document as formatted text, ready to paste into a mail, a document or a chat. Like Email Document, it needs the file open in this editor, and local images, diagrams and math become short placeholders.
+- **Copy as Formatted Text** copies the selection or the whole document as formatted text, ready to paste into a mail, a document or a chat, with the local images inside. Word, Google Docs and desktop mail apps keep the images; web mail such as Gmail may drop them. It needs the file open in this editor, and diagrams and math become short placeholders.
 - **Copy as HTML** copies the selection or the whole document as HTML source.
 - **Email Document** copies the document as formatted text and opens a new email with the subject filled in; you paste. Formatting needs the file open in this editor, and local images, diagrams and math are replaced by short placeholders, because a pasted email cannot carry them.
 

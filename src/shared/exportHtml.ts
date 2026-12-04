@@ -286,10 +286,10 @@ export interface EmailRendered {
  * Renders Markdown for pasting into an email: see src/shared/emailHtml.ts for what that means.
  * Wiki links are passed as for `renderMarkdown`; in a mail they should resolve to text.
  */
-export function renderEmail(source: string, options: Pick<RenderOptions, 'wikiLinks'> = {}): EmailRendered {
+export function renderEmail(source: string, options: Pick<RenderOptions, 'wikiLinks'> & { images?: ReadonlyMap<string, string> } = {}): EmailRendered {
   const body = stripFrontMatter(source);
-  const email: EmailState = { images: 0, diagrams: 0 };
-  const env = newEnv({ ...options, email }, source, body);
+  const email: EmailState = { images: 0, diagrams: 0, embedded: options.images };
+  const env = newEnv({ wikiLinks: options.wikiLinks, email }, source, body);
   const md = renderer();
   let html = md.render(body, env);
   const notes: { number: number; html: string }[] = [];
